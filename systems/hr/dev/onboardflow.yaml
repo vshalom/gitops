@@ -1,0 +1,50 @@
+---
+# Source: spring-music/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vshalom-cm
+data:
+  dbname: "DB_MYSQL"
+  dbtable: music
+  k8s: v1.37.0
+
+
+---
+# Source: spring-music/templates/service.yaml
+kind: Service     
+apiVersion: v1     
+metadata:
+  name: vshalom #from RELEASE NAME
+spec:
+  selector:
+    app: vshalom    
+  type: NodePort  #from values
+  ports:         
+  - name: http   
+    protocol: TCP
+    port: 80 #from Values
+    targetPort: 8000  #from values
+
+
+---
+# Source: spring-music/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vshalom
+spec:
+  selector: 
+    matchLabels:
+      app: vshalom
+  replicas: 1   #from values
+  template:
+    metadata:
+      labels:
+        app: vshalom
+    spec:
+      containers:
+      - name: vshalom #from values
+        image: vshalom/onboardflow:9 #from values
+        ports:
+        - containerPort: 8000
