@@ -3,9 +3,9 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  PORT: "8000"
   name: onboardflow-cm
 data:
+  PORT: "8000"
   dbname: "DB_MYSQL"
   dbtable: music
   k8s: v1.37.0
@@ -48,7 +48,7 @@ spec:
     spec:
       containers:
       - name: onboardflow #from values
-        image: vshalom/onboardflow:12 #from values
+        image: vshalom/onboardflow:13 #from values
         ports:
         - containerPort: 8000
         envFrom:
