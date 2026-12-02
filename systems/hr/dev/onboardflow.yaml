@@ -48,7 +48,7 @@ spec:
     spec:
       containers:
       - name: onboardflow #from values
-        image: vshalom/onboardflow:15 #from values
+        image: vshalom/onboardflow:16 #from values
         ports:
         - containerPort: 8000
         envFrom:
