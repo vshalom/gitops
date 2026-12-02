@@ -1,9 +1,10 @@
 ---
-# Source: spring-music/templates/configmap.yaml
+# Source: onboardflow/templates/configmap.yaml
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: vshalom-cm
+  PORT: "8000"
+  name: onboardflow-cm
 data:
   dbname: "DB_MYSQL"
   dbtable: music
@@ -11,14 +12,16 @@ data:
 
 
 ---
-# Source: spring-music/templates/service.yaml
+# Source: onboardflow/templates/service.yaml
 kind: Service     
 apiVersion: v1     
 metadata:
-  name: vshalom #from RELEASE NAME
+  name: onboardflow #from RELEASE NAME
+  labels:
+    app: onboardflow   # matched by the ServiceMonitor selector
 spec:
   selector:
-    app: vshalom    
+    app: onboardflow    
   type: NodePort  #from values
   ports:         
   - name: http   
@@ -28,23 +31,86 @@ spec:
 
 
 ---
-# Source: spring-music/templates/deployment.yaml
+# Source: onboardflow/templates/deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: vshalom
+  name: onboardflow
 spec:
   selector: 
     matchLabels:
-      app: vshalom
+      app: onboardflow
   replicas: 1   #from values
   template:
     metadata:
       labels:
-        app: vshalom
+        app: onboardflow
     spec:
       containers:
-      - name: vshalom #from values
-        image: vshalom/onboardflow:10 #from values
+      - name: onboardflow #from values
+        image: vshalom/onboardflow:12 #from values
         ports:
         - containerPort: 8000
+        envFrom:
+        - configMapRef:
+            name: onboardflow-cm
+
+
+---
+# Source: onboardflow/templates/ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: onboardflow
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: onboardflow
+                port:
+                  number: 80
+---
+# Source: onboardflow/templates/hooks/post-install-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: onboardflow-post-install-job
+  annotations:
+    "helm.sh/hook": post-install
+    "helm.sh/hook-weight": "0"
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: post-install-job
+          image: busybox
+          command: ["sh", "-c", "echo 'Installation created by Shalom Viernik'"]
+
+---
+# Source: onboardflow/templates/hooks/pre-install-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: onboardflow-pre-install-job
+  annotations:
+    "helm.sh/hook": pre-install
+    "helm.sh/hook-weight": "0"
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: pre-install-job
+          image: busybox
+          command: ["sh", "-c", "echo 'Starting installation'"]
+
